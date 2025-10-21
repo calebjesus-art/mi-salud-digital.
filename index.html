@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mi Salud Digital</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f7ff;
+      margin: 0;
+      padding: 0;
+    }
+    .container { max-width: 700px; margin: 20px auto; padding: 0 15px; }
+    .card { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .form-view, .emergency-view { display: none; }
+    .btn {
+      background: #43a047;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 17px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .badge {
+      background: #e53935;
+      color: white;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-weight: bold;
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+    .info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .item {
+      background: #e3f2fd;
+      padding: 12px;
+      border-radius: 8px;
+      border-left: 3px solid #1e88e5;
+    }
+    .item.danger {
+      background: #ffebee;
+      border-left-color: #e53935;
+    }
+    .qr-section {
+      text-align: center;
+      margin-top: 25px;
+    }
+    #qrImage {
+      width: 200px;
+      height: auto;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 600; }
+    .form-group input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Formulario -->
+  <div id="formView" class="form-view card">
+    <h2>🩺 Crea tu Tarjeta de Emergencia</h2>
+    <form id="form">
+      <div class="form-group">
+        <label>Nombre completo</label>
+        <input type="text" id="nombre" required>
+      </div>
+      <div class="form-group">
+        <label>Edad</label>
+        <input type="number" id="edad" required min="0" max="120">
+      </div>
+      <div class="form-group">
+        <label>Grupo sanguíneo</label>
+        <input type="text" id="grupo" required>
+      </div>
+      <div class="form-group">
+        <label>Alergias</label>
+        <input type="text" id="alergias">
+      </div>
+      <div class="form-group">
+        <label>Condiciones médicas</label>
+        <input type="text" id="condiciones">
+      </div>
+      <div class="form-group">
+        <label>Contacto de emergencia</label>
+        <input type="text" id="contacto" required>
+      </div>
+      <button type="submit" class="btn">✅ Generar Tarjeta</button>
+    </form>
+  </div>
+
+  <!-- Vista de emergencia -->
+  <div id="emergencyView" class="emergency-view">
+    <div class="card">
+      <div class="badge">🚨 MODO EMERGENCIA</div>
+      <h2 id="showNombre">-</h2>
+      <div class="info">
+        <div class="item"><strong>Edad:</strong> <span id="showEdad">-</span></div>
+        <div class="item"><strong>Grupo:</strong> <span id="showGrupo">-</span></div>
+        <div class="item danger"><strong>Alergias:</strong> <span id="showAlergias">-</span></div>
+        <div class="item"><strong>Condiciones:</strong> <span id="showCondiciones">-</span></div>
+        <div class="item"><strong>Contacto:</strong> <span id="showContacto">-</span></div>
+      </div>
+
+      <div class="qr-section">
+        <h3>📱 Escanea este QR para acceder</h3>
+        <img id="qrImage" src="" alt="Código QR de emergencia">
+        <p style="font-size:0.85em;color:#666;">Este QR lleva directamente a esta página.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Mostrar vista según URL
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('vista') === 'emergencia') {
+    document.getElementById('formView').style.display = 'none';
+    document.getElementById('emergencyView').style.display = 'block';
+
+    // Obtener datos de la URL (no de localStorage)
+    const dataParam = urlParams.get('data');
+    if (dataParam) {
+      try {
+        const data = JSON.parse(atob(dataParam));
+        document.getElementById('showNombre').textContent = data.nombre || '-';
+        document.getElementById('showEdad').textContent = (data.edad || '?') + ' años';
+        document.getElementById('showGrupo').textContent = data.grupo || '-';
+        document.getElementById('showAlergias').textContent = data.alergias || 'Ninguna';
+        document.getElementById('showCondiciones').textContent = data.condiciones || 'Ninguna';
+        document.getElementById('showContacto').textContent = data.contacto || '-';
+
+        // ✅ Generar QR automático con la URL actual (que incluye los datos)
+        const currentUrl = encodeURIComponent(window.location.href);
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${currentUrl}`;
+        document.getElementById('qrImage').src = qrUrl;
+      } catch (e) {
+        console.error('Error al decodificar datos');
+      }
+    }
+  } else {
+    document.getElementById('formView').style.display = 'block';
+  }
+
+  // Manejar envío
+  document.getElementById('form')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const data = {
+      nombre: document.getElementById('nombre').value,
+      edad: document.getElementById('edad').value,
+      grupo: document.getElementById('grupo').value,
+      alergias: document.getElementById('alergias').value || 'Ninguna',
+      condiciones: document.getElementById('condiciones').value || 'Ninguna',
+      contacto: document.getElementById('contacto').value
+    };
+
+    // Codificar datos en Base64 y agregar a la URL
+    const encodedData = btoa(JSON.stringify(data));
+    window.location.href = window.location.pathname + '?vista=emergencia&data=' + encodeURIComponent(encodedData);
+  });
+</script>
+
+</body>
+</html>
